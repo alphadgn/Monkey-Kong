@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070928">
+<meta name="description" content="Play Monkey Kong. Choose your ape and climb twelve neon courses to the Bored Clubhouse.">
+<title>Monkey Kong • Neon Clubhouse</title>
+<link rel="icon" type="image/webp" href="assets/clubhouse-mark.webp">
+<link rel="apple-touch-icon" href="assets/clubhouse-mark.webp">
+<link rel="preload" href="assets/clubhouse-mark.webp" as="image" fetchpriority="high">
+<link rel="preload" href="assets/monkey-kong.webp" as="image" fetchpriority="high">
+<link rel="preload" href="assets/bayc-2931.jpg" as="image">
+<link rel="stylesheet" href="game.css?v=7">
+<script src="boot.js?v=7" defer></script>
+<script type="module" src="game.js?v=7"></script>
+</head>
+<body>
+<main aria-label="Monkey Kong arcade">
+  <div class="cabinet">
+    <div class="screen">
+      <img id="cover" src="assets/monkey-kong.webp" alt="" fetchpriority="high" width="1056" height="1408" hidden>
+      <canvas id="game" width="1056" height="1408" aria-label="Monkey Kong game board" role="img"></canvas>
+      <section id="notice" hidden>
+        <strong id="message"></strong><span id="detail"></span>
+        <div id="currentApe" hidden><canvas id="mini" width="96" height="96"></canvas><span id="miniName"></span><span>Locked</span></div>
+      </section>
+      <div id="padToast" role="status" hidden></div>
+      <div id="soundWarning" hidden role="status">Tap the speaker to enable sound</div>
+      <noscript>Open this page in a browser with JavaScript enabled to play.</noscript>
+    </div>
+    <div class="deck">
+      <div class="stickWrap">
+        <div id="stick" role="group" aria-label="Joystick. Drag left and right to move, up or down to climb.">
+          <div class="base"><i></i><i></i><i></i><i></i><div class="socket"></div></div>
+          <div id="shaft"></div><div id="knob"></div>
+        </div>
+      </div>
+      <div class="middle">
+        <button type="button" id="action" disabled><span id="symbol" aria-hidden="true"></span><span id="actionText">Loading</span></button>
+        <div class="tools">
+          <button type="button" id="sound" aria-pressed="true" aria-label="Sound on" title="Toggle sound (M)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9H6L12 4V20L6 15H2Z" fill="currentColor" stroke="none"/><path class="waves" d="M15 8Q19 12 15 16M18 5Q25 12 18 19"/><path class="mute" d="M16 9L22 15M22 9L16 15"/></svg>
+          </button>
+          <button type="button" id="help" title="How to play" aria-label="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8Q7 3 12 3Q17 3 17 7Q17 10 14 11L12 12V14M12 18V19" stroke-width="3.4"/></svg></button>
+        </div>
+      </div>
+      <div class="jumpWrap"><button type="button" id="jump" aria-label="Jump" disabled><span>Jump</span></button></div>
+    </div>
+  </div>
+  <div class="legend" aria-label="Keyboard controls">
+    <span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> Move</span>
+    <span><kbd>Space</kbd> Jump</span>
+    <span><kbd>P</kbd> Pause</span>
+  </div>
+  <p class="sr" id="status" role="status" aria-live="polite"></p>
+</main>
+<dialog id="picker" aria-labelledby="selectTitle">
+  <button type="button" id="closePicker" aria-label="Close character selection">×</button>
+  <h1 id="selectTitle">Choose your ape</h1>
+  <div id="tabs" role="group" aria-label="Selection mode">
+    <button type="button" id="byId" aria-pressed="true"><span aria-hidden="true">#</span> By number</button>
+    <button type="button" id="random" aria-pressed="false">
+      <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(12 12 12)"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></g></svg> Random
+    </button>
+  </div>
+  <div class="selection">
+    <div class="portraitFrame"><canvas id="portrait" width="320" height="320" role="img" aria-label="Selected portrait"></canvas><span aria-hidden="true">?</span></div>
+    <div id="numberPanel">
+      <label for="apeId">BAYC number</label>
+      <div class="field"><span aria-hidden="true">#</span><input id="apeId" value="2931" inputmode="numeric" type="text" autocomplete="off" placeholder="0–9999" enterkeyhint="done"></div>
+      <button id="artList" type="button" aria-expanded="false" aria-controls="numbers"></button>
+    </div>
+    <div id="drawPanel" hidden>
+      <strong id="picked"></strong>
+      <button type="button" id="redraw">Shuffle</button>
+    </div>
+    <div id="confirmPanel" hidden>
+      <strong id="identity"></strong>
+      <span id="confirmLevel"></span>
+    </div>
+  </div>
+  <div id="numbers" hidden></div>
+  <p id="pickNote" role="status" aria-live="polite"></p>
+  <p id="lockNote" hidden>Your ape stays with you through every level and retry until Game Over.</p>
+  <p id="padPicker" hidden>← → Mode · ↑ ↓ Browse · ✕ Select · ○ Back</p>
+  <button type="button" id="go">Start game</button>
+  <button type="button" id="backToPick" hidden>Change character</button>
+  <div id="addArea">
+    <button type="button" id="addArt">+ Add portraits</button>
+    <input type="file" id="files" multiple accept="image/png,image/jpeg,image/webp,.zip" hidden>
+    <p id="addHint">Choose numbered images or a ZIP. Saved in this browser.</p>
+  </div>
+</dialog>
+<dialog id="instructions" aria-labelledby="guideTitle">
+  <header>
+    <img id="crest" src="assets/clubhouse-mark.webp" width="44" height="44" alt="">
+    <h1 id="guideTitle">How to play</h1>
+    <button id="dismissGuide" type="button" aria-label="Close help" autofocus>×</button>
+  </header>
+  <details class="padGuide">
+    <summary>
+      <svg viewBox="0 0 32 24" width="29" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 3h14c4 0 6 5 7 14 1 5-4 6-7 2l-3-3h-8l-3 3c-3 4-8 3-7-2C3 8 5 3 9 3Z"/><path d="M7 10h6M10 7v6M21 11h.3M24 8h.3"/></svg>
+      <span>How to connect a controller</span>
+    </summary>
+    <div class="padSteps">
+      <ol>
+        <li><b>Put the controller in pairing mode.</b> Turn it off and unplug it. Hold both buttons until the light flashes.
+          <div class="pair"><span>PS5 DualSense</span><strong>PS + Create</strong><span>PS4 DualShock 4</span><strong>PS + Share</strong></div>
+        </li>
+        <li><b>Select the controller in Bluetooth settings.</b>
+          <p><strong>iPhone or iPad</strong> · Open Settings → Bluetooth.</p>
+          <p><strong>Android</strong> · Hold Bluetooth in Quick Settings. Tap Pair new device.</p>
+          <p><strong>Computer</strong> · Open Bluetooth settings and add a device.</p>
+        </li>
+        <li><b>Return to Monkey Kong.</b> Press the D-pad once. Look for “Controller connected” below. Close Help and tap Start on screen to enable sound.</li>
+      </ol>
+      <p id="padState" role="status">Waiting for a controller</p>
+      <h2>Controller buttons</h2>
+      <dl>
+        <dt>Move or climb</dt><dd>Left stick or D-pad</dd>
+        <dt>Jump or confirm</dt><dd>✕ / A</dd>
+        <dt>Back</dt><dd>○ / B</dd>
+        <dt>Pause or resume</dt><dd>Options or Square</dd>
+      </dl>
+      <p class="padTip"><span>Still waiting? Check that Bluetooth shows the controller as connected. Open the game directly in your browser and press the D-pad again. </span>If the controller disconnects during play, reconnect or use touch and tap Resume.</p>
+    </div>
+  </details>
+  <p>Climb the last gold staircase to the Bored Clubhouse. Clear 12 courses, then try the faster second round.</p>
+  <dl>
+    <dt>Choose</dt><dd>Choose by number or draw a random ape before the game starts. Your choice lasts until Game Over. Add numbered portraits such as 1234.png, or a ZIP of images, to expand the roster on this device.</dd>
+    <dt>Move</dt><dd>Drag the joystick left or right. Use the arrow keys or WASD on a keyboard.</dd>
+    <dt>Climb</dt><dd>Push up or down near a ladder. Release to hold on, or move sideways to drop.</dd>
+    <dt>Routes</dt><dd>Gold ladders take the long way past more bananas. Cyan ladders cut across the course. A striped cap marks a short ladder where you can wait above a barrel.</dd>
+    <dt>Barrels</dt><dd>Flashing red chevrons warn that a barrel will drop down that ladder. Step aside or switch routes.</dd>
+    <dt>Jump</dt><dd>Tap Jump or press Space. Jump over the striped edges of broken platforms or ride the glowing bridges.</dd>
+    <dt>Pause</dt><dd>Press Pause or P. Choose Resume to continue.</dd>
+  </dl>
+  <p>Earn 200 points per banana, 100 for jumping a barrel and 1,000 for reaching the clubhouse. At the porch, your ape dances. Press Continue when you’re ready for the next level.</p>
+  <p>You have three lives. After a hit, press Retry to replay the level. After your last life, choose Play Again for a new game.</p>
+  <button id="closeHelp" type="button">Got it</button>
+</dialog>
+</body></html>

@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Monkey Kong motion checks</title>
+<style>body{margin:0;background:#14122c;color:white;font:16px system-ui}canvas{display:block;max-width:100vw;height:auto}</style></head><body>
+<canvas width="1320" height="920"></canvas>
+<script type="module">
+import {Run} from './engine.js';
+import {View} from './art.js';
+import {drawRunner} from './runner.js';
+const get=src=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=src});
+const [cover,hero,portrait,crest]=await Promise.all(['monkey-kong.webp','hero.png','bayc-2931.jpg','clubhouse-mark.webp'].map(src=>get('assets/'+src)));
+const off=document.createElement('canvas');off.width=1056;off.height=1408;
+const v=new View(off,{cover,hero,portrait,crest});
+const g=document.querySelector('canvas').getContext('2d');
+const r=new Run();
+for(let i=0;i<18;i++){
+  const x=(i%6)*220+96,y=288+300*Math.floor(i/6);
+  const p={...r.player,stride:i/12,pace:1};
+  if(i===12)p.pace=0;
+  if(i===13||i===14){p.floor=-1;p.vy=i===13?-180:80}
+  if(i>=15){p.floor=-1;p.ladder=r.map.ladders[0];p.y=p.ladder.bottom-(i-15)*6.5}
+  g.save();g.translate(x,y);g.scale(3.84,3.84);
+  if(p.ladder){
+    for(const x of [-10,10]){g.fillStyle='orange';g.fillRect(x-2,-61,3,65)}
+    for(let k=0;k<5;k++){g.fillStyle='#f8e37c';g.fillRect(-10,-13*k,20,3)}
+  }
+  g.fillStyle='#61fcbc';g.fillRect(-27,0,56,1.7);drawRunner(g,p,0,v.s.player,0);g.restore();
+}
+</script></body></html>

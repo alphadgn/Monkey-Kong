@@ -1,0 +1,32 @@
+<!doctype html><html><title>Local course and portrait checks</title>
+<style>body{background:#140d36;color:white;font:16px system-ui}section{display:inline-block;width:370px;height:480px;overflow:hidden;position:relative}section canvas{position:absolute;inset:0;width:360px;height:480px}</style>
+<output>Checking portraits…</output><div></div>
+<script type="module">
+import {Roster,drawNumber} from './roster.js';
+import {Run} from './engine.js';
+import {navigate} from './routes.js';
+import {View} from './art.js';
+const get=async src=>{const img=new Image();img.src='assets/'+src;await img.decode();return img};
+const [cover,hero,portrait,crest]=await Promise.all(['monkey-kong.webp','hero.png','bayc-2931.jpg','clubhouse-mark.webp'].map(get));
+const output=document.querySelector('output');
+for(const [level,mask,t] of [[1,0,1.3],[9,1,0],[12,0,0],[8,0,0],[5,0,0],[7,0,0]]){
+ const r=new Run();r.level=level;r.setCourse();r.change('play');
+ if(t){navigate(r,mask,0);for(let n=0;n<Math.round(t*120);n++)r.step({})}
+ const panel=document.createElement('section'),canvas=document.createElement('canvas');
+ panel.append(canvas);document.body.append(panel);
+ new View(canvas,{cover,hero,portrait,crest}).draw(r,0);
+}
+try{
+  const roster=new Roster(portrait);await roster.loaded;
+  const testId=[8921,7503,6415].find(id=>!roster.keys.has(id));
+  const test=document.createElement('canvas');test.width=test.height=256;
+  const g=test.getContext('2d');g.fillStyle='#aa5544';g.fillRect(0,0,256,256);
+  const img=await new Promise(res=>test.toBlob(res));
+  const report=await roster.add([new File([img],testId+'.png')],null,()=>true);
+  const second=new Roster(portrait);await second.loaded;
+  const cached=await second.get(testId);
+  if(!cached||!report.count||drawNumber([2931,testId],2931)!==testId)throw Error('storage / draw');
+  const tx=roster.db.transaction('apes','readwrite');tx.objectStore('apes').delete(testId);
+  tx.oncomplete=()=>{output.textContent='PASS · Imported, reloaded, selected and removed test image. '+cached.naturalWidth+'px'};
+}catch(e){output.textContent='FAIL '+e.message}
+</script></html>

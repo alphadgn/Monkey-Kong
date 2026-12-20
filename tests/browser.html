@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<!-- For local QA, temporarily serve this file alongside dist/index.html. Keep it out of the release. -->
+<meta charset="utf-8">
+<title>Local layout and audio checks</title>
+<style>
+body{background:#25253b;color:white;font:16px monospace;display:grid;grid-template-columns:390px 320px 1fr;gap:12px}
+iframe{border:none;background:#000}
+aside{overflow:visible}
+#wide{transform:scale(.75);transform-origin:top left;position:absolute;top:480px;left:727px}
+button{font:inherit;padding:8px}
+</style>
+<iframe src="index.html" width="390" height="844" title="390 by 844"></iframe>
+<iframe src="index.html" width="320" height="568" title="320 by 568"></iframe>
+<aside><button>Check Web Audio</button><pre></pre><iframe id="wide" src="index.html" width="760" height="375" title="760 by 375"></iframe></aside>
+<script type="module">
+import {AudioTrack} from './audio.js'
+const button=document.querySelector('button'),out=document.querySelector('pre');
+const show=line=>out.textContent+=line+'\n';
+button.onclick=async()=>{
+  button.disabled=true;
+  const track=new AudioTrack(b=>{if(b)show('Blocked')});
+  track.unlock();
+  const c=track.ctx;
+  const a=c.createAnalyser();a.fftSize=4096;
+  track.master.connect(a);
+  const data=new Float32Array(a.fftSize);
+  async function check(event,seconds,silent=false){
+    if(event==='mute'||event==='unmute')track.toggle();else track.sync(event,1);
+    let max=0,n=0;const end=c.currentTime+seconds;
+    while(c.currentTime<end){
+      track.pump();
+      await new Promise(resolve=>setTimeout(resolve,28));
+      if(c.currentTime<end-seconds+.14&&silent)continue;
+      a.getFloatTimeDomainData(data);
+      let sum=0;for(let v of data)sum+=v*v;
+      max=Math.max(max,Math.sqrt(sum/data.length));n++;
+    }
+    show((n && (silent?max<.0001:max>.01)?'PASS':'FAIL')+' '+event+' RMS '+max.toFixed(4));
+  }
+  await check('intro',3.52);show('Context '+c.state);
+  await check('play',2.1);
+  await check('paused',.44,true);
+  await check('play',.57);
+  await check('mute',.39,true);
+  await check('unmute',.6);
+  // Measure the jump by itself with a fresh music bus and no new music notes.
+  track.stop();track.bus=c.createGain();track.bus.connect(track.master);track.next=c.currentTime+1;
+  await check('jump',.38);
+  await check('dead',1.42);
+  await check('waiting',.5,true);
+  await check('clear',1.71);
+  await c.close();
+  show('Checks complete');
+};
+</script>
+</html>
